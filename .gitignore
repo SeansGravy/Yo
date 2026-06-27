@@ -1,26 +1,18 @@
-# --- Yo project ---
-# Ignore virtual environment
 .venv/
-venv/
-
-# Ignore Python caches
+dist/
+build/
+*.egg-info/
 __pycache__/
-*.pyc
-
-# Ignore data, logs, and Milvus DB
-data/
-*.db
-*.jsonl
-*.log
-
-# Ignore Ollama/model artifacts
-models/
-.ollama/
-
-# Ignore OS/editor files
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
 .DS_Store
-.vscode/
-.idea/
-
-# Ignore local test results
-yo_test_results_*.log
+.env
+*.db
+*.db.lock
+data/
+eval-results/
+playwright-report/
