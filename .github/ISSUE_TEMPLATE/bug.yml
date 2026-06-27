@@ -1,0 +1,25 @@
+name: Bug report
+description: Report a reproducible defect without including private documents.
+body:
+  - type: textarea
+    attributes:
+      label: Reproduction
+      description: Include commands, sanitized inputs, and observed output.
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Version
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Platform and Python
+    validations:
+      required: true
+  - type: checkboxes
+    attributes:
+      label: Privacy confirmation
+      options:
+        - label: I removed credentials and private document content.
+          required: true

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Yo Local Agent</title>
+  <style>
+    :root { color-scheme: light; --ink:#17211d; --muted:#61716a; --line:#d8dfdb; --paper:#f6f8f6; --green:#176b4d; --blue:#315c8a; --red:#a13c35; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--paper); color:var(--ink); font:14px/1.5 Inter,ui-sans-serif,system-ui,sans-serif; }
+    header { height:58px; display:flex; align-items:center; justify-content:space-between; padding:0 24px; border-bottom:1px solid var(--line); background:#fff; }
+    h1 { font-size:18px; margin:0; letter-spacing:0; }
+    .status { color:var(--green); font-weight:650; }
+    main { display:grid; grid-template-columns:260px minmax(0,1fr); min-height:calc(100vh - 58px); }
+    aside { padding:22px; border-right:1px solid var(--line); background:#fff; }
+    section { padding:28px; max-width:980px; width:100%; margin:0 auto; }
+    label { display:block; margin:0 0 6px; color:var(--muted); font-size:12px; font-weight:700; text-transform:uppercase; }
+    input,textarea,select { width:100%; border:1px solid #b9c4be; background:#fff; color:var(--ink); padding:10px; font:inherit; border-radius:4px; }
+    textarea { min-height:110px; resize:vertical; }
+    button { border:0; background:var(--green); color:#fff; padding:10px 15px; border-radius:4px; font-weight:700; cursor:pointer; }
+    button.secondary { background:var(--blue); }
+    button:disabled { opacity:.55; cursor:wait; }
+    .field { margin-bottom:16px; }
+    .toolbar { display:flex; gap:8px; margin-top:12px; }
+    .panel { border:1px solid var(--line); background:#fff; border-radius:6px; padding:18px; margin-bottom:16px; }
+    .panel h2 { font-size:14px; margin:0 0 14px; }
+    #answer { white-space:pre-wrap; font-size:15px; }
+    .citation,.trace { border-top:1px solid var(--line); padding:9px 0; }
+    .citation:first-child,.trace:first-child { border-top:0; }
+    .meta { color:var(--muted); font-size:12px; }
+    .error { color:var(--red); }
+    ul { margin:0; padding-left:18px; }
+    @media (max-width:760px) { main { grid-template-columns:1fr; } aside { border-right:0; border-bottom:1px solid var(--line); } section { padding:18px; } }
+  </style>
+</head>
+<body>
+<header><h1>Yo Local Agent</h1><div class="status">Local only</div></header>
+<main>
+  <aside>
+    <div class="field"><label for="library">Library</label><select id="library"></select></div>
+    <div class="field"><label for="files">Add documents</label><input id="files" type="file" multiple></div>
+    <button id="ingest" class="secondary">Ingest</button>
+    <p id="ingest-status" class="meta"></p>
+  </aside>
+  <section>
+    <div class="field"><label for="question">Research question</label><textarea id="question" placeholder="Compare the documented approaches and cite the evidence."></textarea></div>
+    <div class="toolbar"><button id="research">Research</button><button id="ask" class="secondary">Quick answer</button></div>
+    <p id="run-status" class="meta"></p>
+    <div class="panel"><h2>Answer</h2><div id="answer" class="meta">No run yet.</div></div>
+    <div class="panel"><h2>Sources</h2><div id="sources" class="meta">No sources yet.</div></div>
+    <div class="panel"><h2>Execution trace</h2><div id="trace" class="meta">No trace yet.</div></div>
+  </section>
+</main>
+<script>
+const el=id=>document.getElementById(id);
+const safe=value=>{const node=document.createElement('span');node.textContent=String(value);return node.innerHTML};
+async function libraries(){const data=await (await fetch('/api/libraries')).json();el('library').innerHTML=data.libraries.map(x=>`<option value="${safe(x.name)}">${safe(x.name)} (${x.documents})</option>`).join('')||'<option value="default">default</option>'}
+async function run(kind){const button=el(kind);button.disabled=true;el('run-status').textContent='Running locally…';try{const response=await fetch('/api/'+kind,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({question:el('question').value,library:el('library').value})});const data=await response.json();if(!response.ok)throw Error(data.detail||'Request failed');el('answer').textContent=data.answer;el('answer').className='';el('sources').innerHTML=data.citations.map(c=>`<div class="citation"><strong>[${safe(c.id)}]</strong> ${safe(c.source)}${c.page?' · page '+c.page:''}<div class="meta">${safe(c.excerpt)}</div></div>`).join('')||'No supporting sources.';el('trace').innerHTML=data.trace.map(t=>`<div class="trace"><strong>${t.sequence}. ${safe(t.state)}</strong> · ${safe(t.summary)} <span class="meta">${t.duration_ms}ms</span></div>`).join('');el('run-status').textContent=`Run ${data.run_id}`;}catch(error){el('answer').textContent=error.message;el('answer').className='error';}finally{button.disabled=false}}
+el('research').onclick=()=>run('research');el('ask').onclick=()=>run('ask');
+el('ingest').onclick=async()=>{const body=new FormData();body.append('library',el('library').value);for(const file of el('files').files)body.append('files',file);el('ingest').disabled=true;try{const response=await fetch('/api/ingest',{method:'POST',body});const data=await response.json();if(!response.ok)throw Error(data.detail||'Upload failed');el('ingest-status').textContent=`Ingested ${data.count} document(s).`;await libraries()}catch(error){el('ingest-status').textContent=error.message}finally{el('ingest').disabled=false}};
+libraries();
+</script>
+</body>
+</html>
